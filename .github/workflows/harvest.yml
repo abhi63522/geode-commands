@@ -1,0 +1,47 @@
+name: harvest
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'harvest/commands.txt'
+      - 'harvest/packages.txt'
+      - 'harvest/*.py'
+      - 'harvest/*.sh'
+      - '.github/workflows/harvest.yml'
+permissions:
+  contents: write
+concurrency:
+  group: harvest
+  cancel-in-progress: true
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Parser self-test
+        run: python3 harvest/test_parse.py
+      - name: Scan 5 distros at the same time
+        run: |
+          mkdir -p harvest/out
+          one() { docker run --rm -v "$PWD:/w" "$2" sh /w/harvest/inside.sh "$1" > "harvest/out/$1.log" 2>&1; }
+          one ubuntu2204 ubuntu:22.04 &
+          one ubuntu2404 ubuntu:24.04 &
+          one debian debian:stable &
+          one fedora fedora:latest &
+          one arch archlinux:latest &
+          wait
+          tail -n 3 harvest/out/*.log
+      - name: Build results
+        run: python3 harvest/build.py
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add harvest/data harvest/HARVEST.md
+          if git diff --cached --quiet; then echo "nothing new"; else
+            git commit -m "harvest results"
+            git pull --rebase --autostash origin main
+            git push
+          fi
