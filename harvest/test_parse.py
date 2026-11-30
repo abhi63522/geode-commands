@@ -31,6 +31,32 @@ NEXTLINE = "Options:\n  --bwlimit=RATE\n        limit socket I/O bandwidth\n  -n
 GITU = "usage: git [-v | --version] [-h | --help] [-C <path>] [-c <name>=<value>]\n           [--exec-path[=<path>]] [--no-pager] <command> [<args>]\n"
 TOP = "  -E, --scale-summary-mem =SCALE   set mem as: k,m,g,t,p,e for SCALE\n  -b, --batch-mode                 run in non-interactive batch mode\n  -c, --cmdline-toggle             reverse last remembered 'c' state\n"
 
+NMAP = """Usage: nmap [Scan Type(s)] [Options] {target specification}
+TARGET SPECIFICATION:
+  Can pass hostnames, IP addresses, networks, etc.
+  -iL <inputfilename>: Input from list of hosts/networks
+  --exclude <host1[,host2][,host3],...>: Exclude hosts/networks
+  -sL: List Scan - simply list targets to scan
+"""
+SCREEN = """Use: screen [-opts] [cmd [args]]
+ or: screen -r [host.tty]
+
+Options:
+-4            Resolve hostnames only to IPv4 addresses.
+-a            Force all capabilities into each window's termcap.
+-c file       Read configuration file instead of '.screenrc'.
+"""
+SYSTEMCTL = """Unit Commands:
+  list-units [PATTERN...]         List units currently in memory
+  start UNIT...                   Start (activate) one or more units
+  status [PATTERN...|PID...]      Show runtime status of one or more units
+
+Options:
+  -h --help           Show this help
+"""
+APT = "Most used commands:\n  list - list packages based on package names\n  install - install packages\n\nSee apt(8)\n"
+GITROWS = "start a working area (see also: git help tutorial)\n   clone     Clone a repository into a new directory\n   init      Create an empty Git repository\n"
+
 
 def by_name(flags):
     return {f['names'][0]: f for f in flags}
@@ -98,6 +124,44 @@ class T(unittest.TestCase):
 
     def test_prose_is_not_flags(self):
         self.assertEqual(parse.parse_items("  -x is a thing that people use a lot\n"), [])
+
+    def test_colon_rows_nmap(self):
+        f = by_name(parse.parse_items(NMAP))
+        self.assertEqual(f['-iL']['arg'], '<inputfilename>')
+        self.assertIn('Input from list', f['-iL']['desc'])
+        self.assertEqual(f['--exclude']['arg'], '<host1[,host2][,host3],...>')
+        self.assertIn('-sL', f)
+
+    def test_zero_indent_screen(self):
+        f = by_name(parse.parse_items(SCREEN))
+        self.assertEqual(set(f), {'-4', '-a', '-c'})
+        self.assertEqual(f['-c']['arg'], 'file')
+
+    def test_error_line_is_not_a_summary(self):
+        self.assertEqual(parse.summary("unknown option -- -\nusage: ssh [-46]\n"), '')
+        self.assertEqual(parse.summary("lspci: invalid option -- '-'\n"), '')
+
+    def test_rows(self):
+        r = {x['name']: x for x in parse.parse_rows(SYSTEMCTL)}
+        self.assertEqual(set(r), {'list-units', 'start', 'status'})
+        self.assertEqual(r['start']['args'], 'UNIT...')
+        self.assertEqual({x['name'] for x in parse.parse_rows(APT)}, {'list', 'install'})
+        self.assertEqual([x['name'] for x in parse.parse_rows(GITROWS)], ['clone', 'init'])
+
+    def test_rows_ignore_option_lists(self):
+        self.assertEqual(parse.parse_rows(GNU), [])
+        self.assertEqual(parse.parse_rows(SORT), [])
+
+    def test_no_bracket_flags(self):
+        f = by_name(parse.parse_items("    -q, --[no-]quiet      suppress summary\n"))
+        self.assertEqual(f['-q']['names'], ['-q', '--quiet', '--no-quiet'])
+        self.assertEqual(f['-q']['arg'], '')
+
+    def test_summary_needs_a_sentence(self):
+        self.assertEqual(parse.summary("usage: git commit [-s]\n\nCommit message options\n"), '')
+        self.assertEqual(parse.summary("Usage: tar [OPTION...]\nGNU 'tar' saves many files together into a single tape or disk archive, and can\nrestore individual files from the archive.\n\nExamples:\n"),
+                         "GNU 'tar' saves many files together into a single tape or disk archive, and can restore individual files from the archive.")
+        self.assertEqual(parse.summary("tcpdump version 4.99.6\nUsage: tcpdump [-AbdDefhH]\n"), '')
 
 
 if __name__ == '__main__':

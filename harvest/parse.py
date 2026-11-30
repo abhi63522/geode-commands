@@ -2,8 +2,11 @@
 import re
 
 TOK = re.compile(r'(?<![\w-])(--?[A-Za-z0-9?@#][\w-]*)(\[?=[^\s,|\]]*\]?)?')
-ITEM = re.compile(r'^(\s+)(-\S.*?)\s{2,}(\S.*)$')
-SPEC = re.compile(r'^(\s+)(-\S.*?)\s*$')
+ITEM = re.compile(r'^(\s*)(-\S.*?)\s{2,}(\S.*)$')
+COLON = re.compile(r'^(\s*)(-{1,2}[A-Za-z0-9?@#][^:]{0,70}?):\s+(\S.*)$')
+SPEC = re.compile(r'^(\s*)(-\S.*?)\s*$')
+BADLINE = re.compile(r'(unknown|invalid|illegal|unrecognized) option|Invalid option|Value is required|^\*\*\*', re.I)
+ROW = re.compile(r'^\s{1,6}([a-z][a-z0-9-]*)((?:\s+[\[<A-Z][^\s]*)*)(?:\s{2,}|\s+-\s+)(\S.*)$')
 USAGE = re.compile(r'^\s*(usage|or)\b', re.I)
 
 
@@ -19,6 +22,7 @@ def _clean(s):
 
 def parse_spec(spec):
     """'-A NUM, --after-context=NUM' -> (['-A', '--after-context'], 'NUM'); None if it is prose."""
+    spec = re.sub(r'--\[no-\]([\w-]+)', r'--\1, --no-\1', spec)
     if not TOK.match(spec):
         return None
     names, arg = [], ''
@@ -27,11 +31,14 @@ def parse_spec(spec):
         a = m.group(2)
         if a and not arg:
             arg = ('[' + a.strip('[]=') + ']') if a.startswith('[') else a.lstrip('=')
-    words = [w for w in re.split(r'[\s,|]+', TOK.sub(' ', spec)) if w and w.lower() != 'or']
-    if len(words) > 1:
+    rest = TOK.sub(' ', spec)
+    groups = re.findall(r'<[^>]*>', rest)
+    rest = re.sub(r'<[^>]*>', ' ', rest)
+    words = [w for w in re.split(r'[\s,|]+', rest) if w and w.lower() != 'or']
+    if len(words) + len(groups) > 1:
         return None
-    if words and not arg:
-        arg = words[0].lstrip('=')
+    if not arg and (groups or words):
+        arg = (groups or words)[0].lstrip('=')
     return names, arg
 
 
@@ -45,7 +52,7 @@ def parse_items(text):
             cur = None
             continue
         ind = len(line) - len(line.lstrip())
-        m = ITEM.match(line)
+        m = ITEM.match(line) or COLON.match(line)
         hit = m or SPEC.match(line)
         deeper = cur is not None and cur_col > 0 and ind >= cur_col - 1
         if hit and not deeper:
@@ -146,12 +153,17 @@ def extract(text):
 
 
 def summary(text):
-    for line in text.splitlines()[:14]:
+    lines = text.splitlines()[:16]
+    for i, line in enumerate(lines):
         s = line.strip()
-        if (not s or len(s) < 12 or USAGE.match(line) or s.startswith('-')
+        if (not s or len(s) < 12 or BADLINE.search(s) or USAGE.match(line) or s.startswith('-')
                 or line[:1].isspace() or s.endswith(':') or re.match(r'^[\w./-]+ [\[<{(]', s)):
             continue
-        return s[:200]
+        for nxt in lines[i + 1:i + 3]:   # sentence wrapped over lines
+            if s.endswith('.') or not nxt.strip() or nxt[:1].isspace() or nxt.strip().startswith('-'):
+                break
+            s += ' ' + nxt.strip()
+        return s[:240] if s.endswith('.') else ''
     return ''
 
 
@@ -167,3 +179,15 @@ def version_line(text):
         if re.search(r'\d', line):
             return line.strip()[:120]
     return ''
+
+
+def parse_rows(text):
+    """Subcommand table rows. Only used for tools marked +rows in commands.txt."""
+    out, seen = [], set()
+    for raw in text.splitlines():
+        line = _norm(raw)
+        m = ROW.match(line)
+        if m and m.group(1) not in seen and not BADLINE.search(line):
+            seen.add(m.group(1))
+            out.append({'name': m.group(1), 'args': m.group(2).strip(), 'desc': _clean(m.group(3))})
+    return out

@@ -1,0 +1,50 @@
+# name | one plain-words line (hand-written; overrides the help text line). Main commands first.
+ls | List the files and folders in a directory.
+cd | Move into another folder.
+pwd | Show the folder you are in right now.
+cp | Copy files or folders.
+mv | Move or rename files and folders.
+rm | Delete files or folders. There is no trash can, so deleted means gone.
+mkdir | Create a new folder.
+rmdir | Remove an empty folder.
+touch | Create an empty file, or update a file's last-changed time.
+cat | Print the contents of one or more files, or join files together.
+less | Read a long file page by page, with search.
+head | Show the first lines of a file.
+tail | Show the last lines of a file, or follow it as it grows.
+grep | Search inside files for lines that match a word or pattern.
+find | Search for files and folders by name, type, size, age and more, then optionally act on them.
+sed | Edit text on the fly: find and replace, delete or print lines.
+awk | Process text column by column: pick fields, filter rows, do sums.
+sort | Sort lines of text.
+uniq | Remove or count repeated lines (they must be next to each other, so sort first).
+wc | Count lines, words and characters.
+cut | Cut chosen columns or character ranges out of each line.
+tr | Replace or delete single characters in a stream of text.
+tar | Pack many files into one archive, and unpack it again, often with compression.
+chmod | Change who may read, write or run a file.
+chown | Change which user and group own a file.
+ln | Make a link (a second name) for a file or folder.
+xargs | Take lines from input and turn them into arguments for another command.
+echo | Print text. Often used to see variables or write into files.
+ps | List the programs that are running right now.
+kill | Send a signal to a running process, usually to stop it.
+top | Live view of what is using your CPU and memory.
+df | Show how full each disk is.
+du | Show how much space files and folders use.
+curl | Send requests to web addresses and print or save the answer.
+ssh | Log in to another computer, or run a command on it, securely.
+scp | Copy files to or from another computer over ssh.
+rsync | Copy and sync folders, sending only what changed. Works locally and over ssh.
+man | Open the manual page of a command.
+which | Show where a command lives on disk.
+sudo | Run a command with administrator rights.
+diff | Show the differences between two files.
+git | Track changes to your files and share them with others.
+vim | A powerful keyboard-driven text editor.
+tmux | Keep several terminal windows inside one, and keep them running after you disconnect.
+ip | Show and change network addresses, routes and links.
+ss | List open network connections and listening ports.
+systemctl | Start, stop and check services on systems that use systemd.
+journalctl | Read the system logs kept by systemd.
+ping | Check if another computer answers over the network, and how fast.

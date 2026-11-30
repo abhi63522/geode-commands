@@ -1,4 +1,5 @@
 # tier  name[|alt-name]  [help args]      tier 1 = main (shown first), 2 = common, 3 = extra
+# +rows = also read the subcommand table from that help (git, systemctl, apt, dnf).  sub:git:commit = the page of 'git commit'.
 # b:name = bash builtin (read with "help name").  Order inside a tier = order on the site. Edit freely.
 1 ls
 1 b:cd
@@ -41,12 +42,12 @@
 1 which
 1 sudo
 1 diff
-1 git -h
+1 git -h +rows
 1 vim
 1 tmux -h
 1 ip
 1 ss
-1 systemctl
+1 systemctl --help +rows
 1 journalctl
 1 ping
 # ---- tier 2: common
@@ -168,8 +169,8 @@
 2 tput
 2 clear
 2 timeout
-2 apt
-2 dnf
+2 apt --help +rows
+2 dnf --help +rows
 2 pacman
 2 htop
 2 ncdu
@@ -189,6 +190,31 @@
 2 b:printf
 2 b:test
 2 b:set
+# ---- git subcommands (pages shown under git)
+2 sub:git:status -h
+2 sub:git:add -h
+2 sub:git:commit -h
+2 sub:git:push -h
+2 sub:git:pull -h
+2 sub:git:clone -h
+2 sub:git:checkout -h
+2 sub:git:branch -h
+2 sub:git:merge -h
+2 sub:git:rebase -h
+2 sub:git:log -h
+2 sub:git:diff -h
+2 sub:git:stash -h
+2 sub:git:reset -h
+2 sub:git:fetch -h
+2 sub:git:remote -h
+2 sub:git:tag -h
+2 sub:git:init -h
+2 sub:git:restore -h
+2 sub:git:switch -h
+2 sub:git:show -h
+2 sub:git:rm -h
+2 sub:git:mv -h
+2 sub:git:config -h
 # ---- tier 3: extra
 3 rg
 3 fd|fdfind
